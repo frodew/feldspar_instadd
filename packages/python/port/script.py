@@ -41,6 +41,8 @@ def process(data):
             logger.info(
                 f"DDP verdict={ddp.verdict}, {len(ddp.entries)} YouTube activity "
                 f"entries from [{ddp.sources}], "
+                f"members in a YouTube folder {len(ddp.members)}, "
+                f"of them activity files {len(ddp.activity_members)}, "
                 f"subscriptions csv={ddp.subscriptions_csv_source or 'none'}, "
                 f"comments csv={ddp.comments_csv_source or 'none'}"
             )

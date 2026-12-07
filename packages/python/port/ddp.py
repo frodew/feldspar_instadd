@@ -80,6 +80,7 @@ class YoutubeDdp:
     def __init__(self, file):
         self.verdict = "valid"
         self.entries = []
+        self.members = []
         self.subscriptions_csv, self.subscriptions_csv_source = None, ""
         self.comments_csv, self.comments_csv_source = None, ""
 
@@ -100,7 +101,9 @@ class YoutubeDdp:
     def _read(self, file):
         with zipfile.ZipFile(file, "r") as zip_ref:
             # Only YouTube folders are read, so other products contribute nothing.
-            members = [name for name in zip_ref.namelist() if in_youtube_folder(name)]
+            members = self.members = [
+                name for name in zip_ref.namelist() if in_youtube_folder(name)
+            ]
             self.entries = read_activity_entries(zip_ref, members)
             self.subscriptions_csv, self.subscriptions_csv_source = find_csv_by_shape(
                 zip_ref, members, 3, is_subscriptions_csv
@@ -122,6 +125,14 @@ class YoutubeDdp:
     def sources(self):
         """The members the pooled entries came from, for logging."""
         return ", ".join(sorted({member for _, member in self.entries}))
+
+    @property
+    def activity_members(self):
+        """The YouTube-folder members an activity read considers, for logging.
+
+        Both suffixes count, since which one is read depends on what the JSON pass yields; the point here is only whether there was anything to read.
+        """
+        return [name for name in self.members if name.endswith((".json", ".html"))]
 
     def select(self, matches):
         """The entries matching `matches`, and the members they came from."""

@@ -220,3 +220,37 @@ def test_a_parsed_ddp_is_reused_rather_than_parsed_again():
     assert extract_watch_history(ddp) is not None
     # The ZIP has been consumed by now; a second behavior must still work.
     assert extract_subscriptions(ddp) is None
+
+
+def test_an_unrelated_zip_reports_no_youtube_folder_members():
+    """`members 0` is what tells a wrong upload from a parse that found nothing."""
+    ddp = YoutubeDdp(_zip_of({"some_other_export/readme.txt": "hello"}))
+    assert ddp.members == []
+    assert ddp.activity_members == []
+
+
+def test_another_products_activity_reports_no_youtube_folder_members():
+    zf = _zip_of(
+        {
+            "Meine Aktivitäten/Gmail/MeineAktivitäten.json": json.dumps(
+                [_watch("m1", product="Gmail")]
+            )
+        }
+    )
+    assert YoutubeDdp(zf).members == []
+
+
+def test_an_activity_file_that_yields_nothing_is_still_reported_as_read():
+    """The parse-miss signature: an activity file was there, no entry survived."""
+    zf = _zip_of({"Meine Aktivitäten/YouTube/MeineAktivitäten.html": "<html></html>"})
+    ddp = YoutubeDdp(zf)
+    assert ddp.entries == []
+    assert len(ddp.activity_members) == 1
+
+
+def test_a_youtube_folder_without_activity_files_reports_members_but_no_read():
+    """Subscriptions ticked, history not: a member is there, none to read."""
+    zf = _zip_of({"Takeout/YouTube und YouTube Music/Abos/Abos.csv": SUBS_CSV})
+    ddp = YoutubeDdp(zf)
+    assert len(ddp.members) == 1
+    assert ddp.activity_members == []
